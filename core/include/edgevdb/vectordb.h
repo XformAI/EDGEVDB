@@ -63,12 +63,14 @@ typedef struct {
     int enable_sync;                 /**< 0 or 1, default 0 */
     const char* device_id;           /**< For sync, NULL = auto-generate */
 
-    /* ── Optional algorithm modes (all default 0 = original behavior). ──
+    /* ── Algorithm modes. ──
      * Appended for ABI compatibility; language bindings must declare the
-     * full struct. When enable_self_check is set, evdb_open runs a fast
-     * micro-benchmark and silently disables any enabled mode that scores
-     * worse than the original algorithm (automatic fallback). */
-    int hnsw_use_heuristic_selection; /**< Diversity neighbor selection (HNSW Alg. 4) */
+     * full struct. hnsw_use_heuristic_selection defaults to 1; the other
+     * modes default to 0. When enable_self_check is set, evdb_open runs a
+     * fast micro-benchmark and disables hnsw_adaptive_ef or
+     * hnsw_quantized_search if either scores worse than the index without
+     * it (automatic fallback). Neighbor selection is never auto-disabled. */
+    int hnsw_use_heuristic_selection; /**< Diversity neighbor selection (HNSW Alg. 4), default 1 */
     int hnsw_adaptive_ef;             /**< Difficulty-adaptive ef_search */
     int hnsw_quantized_search;        /**< int8 traversal + exact float re-rank */
     int ranker_mode;                  /**< 0=linear blend, 1=RRF, 2=graph-boosted RRF */

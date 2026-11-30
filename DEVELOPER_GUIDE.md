@@ -886,14 +886,16 @@ Utilities:     evdb_version_string, evdb_error_string, evdb_set_log_level
 | `enable_page_index` | 1 | 0 skips page indexing entirely (no page.bin, no page signal) |
 | `ranker_mode` | 0 | 0 = linear blend, 1 = RRF, 2 = knowledge-graph-boosted RRF |
 | `rrf_k` | 60.0 | RRF rank constant |
-| `hnsw_use_heuristic_selection` | 0 | Diversity-aware neighbour selection (HNSW Alg. 4) |
+| `hnsw_use_heuristic_selection` | 1 | Diversity-aware neighbour selection (HNSW Alg. 4); 0 = closest-M selection |
 | `hnsw_adaptive_ef` | 0 | Widen search beam only on hard queries |
 | `hnsw_quantized_search` | 0 | int8 traversal + exact float re-rank |
 | `enable_self_check` | 1 | Micro-benchmark enabled modes at open; auto-fallback on regression |
 
-All 0.2.0 additions are appended to `EvdbConfig` (ABI append-only) and default
-to the original behaviour. Any enabled `hnsw_*` mode that regresses recall in
-the open-time self-check is disabled for the session with a logged warning.
+All 0.2.0 additions are appended to `EvdbConfig` (ABI append-only). Diversity
+neighbour selection is on by default; the other additions default to the
+original behaviour. `hnsw_adaptive_ef` or `hnsw_quantized_search`, when enabled,
+is disabled for the session with a logged warning if it regresses recall in the
+open-time self-check. Neighbour selection is never auto-disabled.
 
 **ONNX embedding at runtime:** the core loads ONNX Runtime dynamically — put
 the ORT shared library on the default search path or set `EDGEVDB_ORT_LIBRARY`,

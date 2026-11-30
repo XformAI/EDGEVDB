@@ -200,8 +200,10 @@ public:
     // Get embedding for an internal node
     const float* getEmbedding(uint32_t internal_idx) const;
 
-    // ── Optional algorithm modes (defaults preserve original behavior) ──
+    // ── Algorithm modes ──
     // Diversity-aware neighbor selection (Malkov & Yashunin, Algorithm 4).
+    // On by default: closest-M selection leaves clustered data poorly
+    // connected, which caps recall no matter how wide the search beam is.
     void setHeuristicSelection(bool enabled) { use_heuristic_ = enabled; }
     bool heuristicSelection() const { return use_heuristic_; }
     // Difficulty-adaptive ef_search (re-searches with widened beam on hard queries).
@@ -218,6 +220,14 @@ public:
 private:
     std::vector<HNSWNode> nodes_;
     std::vector<std::vector<float>> embeddings_; // embeddings_[internal_idx][dim]
+    // Per node: how many leading layer-0 links are diverse (heuristic-kept);
+    // DIVERSE_UNKNOWN until a full selection has run on that list.
+    static constexpr uint8_t DIVERSE_UNKNOWN = 255;
+    std::vector<uint8_t> diverse0_;
+    // Scratch buffers for addReverseLink (inserts hold the unique lock).
+    std::vector<float> scratch_d_;
+    std::vector<std::pair<float, uint32_t>> scratch_s_, scratch_p_;
+    std::vector<uint32_t> scratch_ids_;
     std::unordered_map<uint64_t, uint32_t> id_to_index_;
     uint32_t entry_point_;
     int max_layer_;
@@ -235,7 +245,7 @@ private:
 
     size_t deleted_count_ = 0;
 
-    bool use_heuristic_ = false;
+    bool use_heuristic_ = true;
     bool adaptive_ef_ = false;
     bool quantized_ = false;
 
@@ -268,8 +278,15 @@ private:
     std::vector<uint32_t> selectNeighborsSimple(const MaxHeap& candidates, int M_max) const;
     // Diversity heuristic (Algorithm 4): keeps a neighbor only if it is
     // closer to the query than to any already-selected neighbor.
-    std::vector<uint32_t> selectNeighborsHeuristic(const MaxHeap& candidates, int M_max) const;
-    std::vector<uint32_t> selectNeighbors(const MaxHeap& candidates, int M_max) const;
+    // diverse_out (optional) receives how many leading entries of the
+    // result were kept by the heuristic; the rest are back-filled.
+    std::vector<uint32_t> selectNeighborsHeuristic(const MaxHeap& candidates, int M_max,
+                                                   int* diverse_out = nullptr) const;
+    // diverse_out is set to -1 under simple selection.
+    std::vector<uint32_t> selectNeighbors(const MaxHeap& candidates, int M_max,
+                                          int* diverse_out = nullptr) const;
+    // Add a link to `owner`'s list at `layer`, trimming to capacity.
+    void addReverseLink(uint32_t owner, int layer, uint32_t link, float d_link);
 
     void insertUnlocked(uint64_t external_id, const float* embedding);
     void clearUnlocked();

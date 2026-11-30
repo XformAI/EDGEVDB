@@ -95,9 +95,10 @@ void evdb_default_config(EvdbConfig* out) {
     out->enable_knowledge_graph = 1;
     out->enable_sync = 0;
     out->device_id = nullptr;
-    // Novel algorithm modes default OFF: original algorithms remain the
-    // shipped defaults. Self-check guards any mode the caller enables.
-    out->hnsw_use_heuristic_selection = 0;
+    // Diversity neighbor selection is the default graph-construction
+    // policy (set to 0 for closest-M selection). The remaining modes default
+    // OFF and are guarded by the self-check when the caller enables them.
+    out->hnsw_use_heuristic_selection = 1;
     out->hnsw_adaptive_ef = 0;
     out->hnsw_quantized_search = 0;
     out->ranker_mode = 0;
@@ -131,9 +132,10 @@ EvdbHandle* evdb_open(const EvdbConfig* config) {
             return nullptr;
         }
 
-        // Automatic fallback: when any novel HNSW mode is enabled, a fast
-        // micro-benchmark compares it against the original algorithm and
-        // disables any mode that regresses recall (see self_check.hpp).
+        // Automatic fallback: when an optional search mode (adaptive ef,
+        // quantized traversal) is enabled, a fast micro-benchmark compares
+        // it against the configured index without that mode and disables
+        // it if recall regresses (see self_check.hpp).
         if (h->config.enable_self_check) {
             selfcheck::validateModes(h->config.hnsw_use_heuristic_selection,
                                      h->config.hnsw_adaptive_ef,
