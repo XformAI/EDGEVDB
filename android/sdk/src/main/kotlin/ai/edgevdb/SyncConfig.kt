@@ -1,7 +1,7 @@
 package ai.edgevdb
 
 /**
- * Configuration for the CRDT-based sync engine.
+ * Configuration for the last-writer-wins sync engine.
  *
  * @param enabled   Whether sync is active.
  * @param deviceId  Unique identifier for this device (used as CRDT node ID).

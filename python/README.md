@@ -13,7 +13,7 @@ The EdgeVDB Python SDK provides a Pythonic interface to the EdgeVDB C++ core lib
 - **Cross-Platform** — Linux, macOS, Windows, Raspberry Pi
 - **Flexible Embedding** — Use any embedding provider, or the built-in embedder with real ONNX Runtime inference (dynamically loaded; check `Embedder.is_semantic`)
 - **Retrieval Modes (0.2.0)** — `retrieval_mode=0` hybrid (vector ∪ BM25, default), `1` vector-only, `2` BM25-only; `db.query_bm25(text)` needs no embedding model at all
-- **Tunable RAG stack (0.2.0)** — `enable_page_index`, `ranker_mode` (linear/RRF/graph-RRF), opt-in HNSW modes (`hnsw_use_heuristic_selection`, `hnsw_adaptive_ef`, `hnsw_quantized_search`) with automatic recall-guarded fallback
+- **Tunable RAG stack (0.2.0)** — `enable_page_index`, `ranker_mode` (linear/RRF/graph-RRF), diversity neighbour selection on by default (`hnsw_use_heuristic_selection`), and experimental search modes (`hnsw_adaptive_ef`, `hnsw_quantized_search`) with automatic recall-guarded fallback
 - **Multi-Device Sync** — `edgevdb.sync.SyncHelper` file-based delta exchange
 
 ### 30-second example

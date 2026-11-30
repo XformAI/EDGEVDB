@@ -1,7 +1,7 @@
 # EdgeVDB SDK — Comprehensive Developer Guide
 
 > **EdgeVDB** is a zero-dependency, on-device vector database SDK built in C++17.  
-> It provides HNSW-based similarity search, hybrid ranking, object storage, knowledge graphs, and CRDT sync — all in a single portable library.
+> It provides HNSW-based similarity search, hybrid ranking, object storage, knowledge graphs, and last-writer-wins sync — all in a single portable library.
 
 ---
 
@@ -574,7 +574,7 @@ db.close()
 | Object store CRUD | ✅ | ✅ |
 | Relation graph | ✅ | ✅ |
 | Knowledge graph extraction | ✅ | ✅ |
-| CRDT sync engine | ✅ | ✅ |
+| LWW sync engine | ✅ | ✅ |
 | Token budget assembly | ✅ | ✅ |
 | Persistence (save/load) | ✅ | ✅ |
 

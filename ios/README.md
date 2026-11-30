@@ -1,6 +1,6 @@
 # EdgeVDB iOS SDK
 
-> **Production-ready iOS SDK for on-device vector database with HNSW ANN, hybrid retrieval, knowledge graph, and CRDT-based sync — all in a single zero-dependency native library.**
+> **Production-ready iOS SDK for on-device vector database with HNSW ANN, hybrid retrieval, knowledge graph, and last-writer-wins sync — all in a single zero-dependency native library.**
 
 ## Overview
 
@@ -12,7 +12,7 @@ The EdgeVDB iOS SDK provides a complete on-device vector database solution for i
 - **Embedding Pipeline** — Optional ONNX Runtime integration (all-MiniLM-L6-v2) with CoreML acceleration
 - **Object Store** — Schema-less JSON object store with typed property indexing
 - **Relation Index** — Foreign key edges between objects
-- **CRDT Sync** — Last-writer-wins vector clock synchronization across devices
+- **Device Sync** — last-writer-wins synchronization with logical clocks across devices
 - **Zero Dependencies** — Core library requires no external libraries (ONNX Runtime is optional)
 
 ## Architecture
@@ -41,7 +41,7 @@ The EdgeVDB iOS SDK provides a complete on-device vector database solution for i
 | **Embedding Pipeline** | ✅ | Optional ONNX Runtime with CoreML acceleration |
 | **Object Store** | ✅ | Schema-less NoSQL with typed property indexing |
 | **Relation Index** | ✅ | Foreign key edges between objects |
-| **CRDT Sync** | ✅ | LWW vector clock sync across devices |
+| **Device Sync** | ✅ | Last-writer-wins sync with logical clocks across devices |
 | **Thread Safety** | ✅ | Actor pattern for safe concurrent access |
 
 ## Requirements

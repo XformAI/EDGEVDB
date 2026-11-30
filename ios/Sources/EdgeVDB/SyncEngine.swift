@@ -1,6 +1,6 @@
 import Foundation
 
-/// SyncEngine — Swift wrapper for CRDT-based data sync.
+/// SyncEngine — Swift wrapper for last-writer-wins data sync.
 public final class SyncEngine {
     private var handle: OpaquePointer?
     private weak var db: EdgeVDB?

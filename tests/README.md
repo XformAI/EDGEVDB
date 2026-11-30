@@ -206,13 +206,13 @@ test cases: 12 | 12 passed | 0 failed
 
 ### test_sync.cpp
 
-**Unit tests for the CRDT sync engine.**
+**Unit tests for the last-writer-wins sync engine.**
 
 **Test Coverage:**
 - Sync engine creation
 - Delta export/import
 - LWW conflict resolution
-- Vector clock management
+- Logical clock management
 - File-based sync
 
 **Key Test Cases:**
@@ -220,7 +220,7 @@ test cases: 12 | 12 passed | 0 failed
 - Export delta, apply to second database
 - Verify LWW resolves conflicts correctly
 - Test with concurrent writes
-- Verify vector clock monotonicity
+- Verify logical clock monotonicity
 
 **Expected Output:**
 ```

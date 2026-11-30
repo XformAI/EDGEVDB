@@ -1,6 +1,6 @@
 # EdgeVDB Android SDK
 
-> **Production-ready Android SDK for on-device vector database with HNSW ANN, hybrid retrieval, knowledge graph, and CRDT-based sync — all in a single zero-dependency native library.**
+> **Production-ready Android SDK for on-device vector database with HNSW ANN, hybrid retrieval, knowledge graph, and last-writer-wins sync — all in a single zero-dependency native library.**
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](../../LICENSE)
 [![API](https://img.shields.io/badge/API-26%2B-brightgreen.svg)](https://android-arsenal.com/api?level=26)
@@ -17,7 +17,7 @@ The EdgeVDB Android SDK provides a complete on-device vector database solution f
 - **ONNX Embeddings** — Optional built-in embedder using ONNX Runtime
 - **Object Store** — Schema-less NoSQL with typed property indexing
 - **Relation Index** — Foreign key edges between objects
-- **CRDT Sync** — LWW vector clock sync across devices
+- **Device Sync** — last-writer-wins sync with logical clocks across devices
 - **Coroutines** — Full Kotlin coroutines support for async operations
 
 ## Architecture
@@ -50,7 +50,7 @@ The EdgeVDB Android SDK provides a complete on-device vector database solution f
 | **Knowledge Graph** | Entity extraction + graph traversal | ✅ Production |
 | **Object Store** | JSON document store with indexing | ✅ Production |
 | **Relations** | Typed edges between objects | ✅ Production |
-| **CRDT Sync** | Last-writer-wins vector clock sync | ✅ Production |
+| **Device Sync** | Last-writer-wins sync with logical clocks | ✅ Production |
 | **ONNX Embedder** | all-MiniLM-L6-v2 with quantization | ✅ Production |
 | **Text Chunker** | Sliding window chunking with overlap | ✅ Production |
 | **RAG Engine** | End-to-end retrieval-augmented generation | ✅ Production |
