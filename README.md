@@ -27,14 +27,15 @@
 - **Integrity & durability**: real (enforced) CRC-32 on every store, crash-safe atomic saves (temp file + rename), bounds-validated loaders, automatic HNSW rebuild from the chunk store on index corruption.
 - **Concurrency**: per-query visited-list pool — concurrent `query_vector` calls are now genuinely race-free.
 - **Correct sync**: logical clocks (not wall time), device-partitioned chunk IDs that survive replication, delete tombstones, idempotent delta application; replicas provably converge (see `tests/test_sync_convergence.cpp`).
-- **Opt-in retrieval upgrades** (all default-off, A/B tested, auto-fallback if they ever regress on your data):
-  `hnsw_use_heuristic_selection` (diversity neighbor selection, HNSW Alg. 4), `hnsw_adaptive_ef` (difficulty-adaptive beam, **+14% recall@5** on clustered data), `hnsw_quantized_search` (int8 traversal + exact re-rank, **+15% recall@5** at 2× beam with ~4× cheaper distances), `ranker_mode=1/2` (RRF / knowledge-graph-boosted RRF fusion).
+- **A better graph by default**: diversity neighbour selection (HNSW Alg. 4) is now the default and is also applied when a neighbour list is trimmed, which keeps long-range links and raises recall at a given beam width (0.940 vs 0.889 recall@10 at `ef=16` on 57k real embeddings). Set `hnsw_use_heuristic_selection=0` for the previous closest-M behaviour.
+- **Ranking options**: `ranker_mode=1/2` (RRF / knowledge-graph-boosted RRF fusion).
+- **Experimental search modes** (off by default): `hnsw_adaptive_ef` (re-search with a wider beam on ambiguous queries) and `hnsw_quantized_search` (int8 traversal + exact re-rank). On current builds plain float32 search at a suitable `hnsw_ef_search` is faster than either; see [BENCHMARKS.md](BENCHMARKS.md).
 - **Honesty**: the built-in embedder without ONNX Runtime is a deterministic **hash fallback for testing only** — it is not semantic. Check `evdb_embedder_is_semantic()` / `Embedder.is_semantic`; use pre-computed embeddings (`insert_chunk`/`query_vector`) for production search.
 
 ## Why EdgeVDB?
 
-- **Sub-millisecond queries** — 0.99ms avg at 10K vectors with 96.8% recall
-- **Tiny footprint** — 428 KB desktop, 241 KB Android. No bloat.
+- **Fastest on-device search we measured** — 0.994 recall@10 over 57,638 real embeddings in 0.48–0.61 ms on three Android phones and tablets, 1.7–2.3× faster than hnswlib and zvec at the same recall ([benchmarks](BENCHMARKS.md))
+- **Tiny footprint** — a 324 KB native library on Android arm64. No bloat.
 - **Zero dependencies** — Pure C++17. ONNX Runtime is optional.
 - **Truly cross-platform** — One codebase for Android, iOS, Python, Desktop, and IoT
 - **Privacy-first** — All data stays on-device. No cloud, no telemetry, no API keys.
@@ -44,7 +45,7 @@
 
 | Feature | Description |
 |---|---|
-| **HNSW ANN Index** | 384-dim float32 vectors, M=16, ef=200/64 |
+| **HNSW ANN Index** | 384-dim float32 vectors, M=16, ef=200/64, diversity neighbour selection, NEON/SSE2 kernels |
 | **Hybrid Retrieval** | Vector ∪ BM25 candidate union → α·cosine + β·page_proximity + γ·keyword (or RRF fusion) |
 | **Retrieval Modes** | `hybrid` (default) / `vector`-only / `bm25`-only — BM25 needs no embedding model |
 | **BM25 Lexical Index** | In-memory inverted index; 50k chunks build in 0.7 s, query in 0.09 ms |
@@ -227,6 +228,7 @@ cmake --preset desktop-release && cmake --build build/desktop-release -j
 ./build/desktop-release/tests/bench_query          # latency @10k
 ./build/desktop-release/tests/bench_scale 50000    # latency/recall/memory up to 50k
 ./build/desktop-release/tests/bench_scale 50000 ha 256  # with heuristic+adaptive modes, ef=256
+./build/desktop-release/tests/device_bench --synthetic 20000   # the benchmark the Android app runs
 ```
 
 ### Pick a retrieval mode (Python)
@@ -255,11 +257,11 @@ EdgeVDB("./data",
     enable_page_index=0,            # skip page-proximity indexing entirely
     enable_knowledge_graph=0,       # skip NER/graph
     ranker_mode=2, rrf_k=60.0,      # 0 linear | 1 RRF | 2 graph-boosted RRF
-    hnsw_use_heuristic_selection=1, # diversity neighbor selection
-    hnsw_adaptive_ef=1,             # widen beam only on hard queries
-    hnsw_quantized_search=1,        # int8 traversal + exact re-rank
-    hnsw_ef_search=256,             # quality/latency dial at scale
-)   # every novel mode auto-falls-back if it regresses recall on open
+    hnsw_use_heuristic_selection=1, # diversity neighbour selection (default)
+    hnsw_ef_search=64,              # the quality/latency dial: wider = higher recall
+    hnsw_adaptive_ef=0,             # experimental: re-search wider on ambiguous queries
+    hnsw_quantized_search=0,        # experimental: int8 traversal + exact re-rank
+)   # experimental modes are checked at open and switched off if they lose recall
 ```
 
 ### Real ONNX embeddings (C API identical via `EvdbConfig`)
@@ -304,17 +306,19 @@ See [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) for full build instructions, integr
 
 ## Benchmarks
 
-See [BENCHMARKS.md](BENCHMARKS.md) for the full benchmark report with real measured data — query latency, insert throughput, recall accuracy, memory usage, library sizes, cross-platform results, and comparison with existing vector databases.
+EdgeVDB is measured where it runs: on phones. Searching 57,638 real sentence
+embeddings at 0.994 recall@10, median time per query on one thread:
 
-| Metric (10k chunks, 384-dim) | Measured |
-|---|---:|
-| Query latency (C++ native) | **0.99 ms avg** |
-| Query latency (Python SDK) | **7.74 ms avg** |
-| Insert throughput (C++ native) | **1,053 chunks/sec** |
-| Recall@5 (HNSW) | **96.8%** |
-| Recall@5 (Hybrid Ranker) | **95.8%** |
-| Library size (stripped) | **428 KB** (desktop) / **241 KB** (Android arm64) |
-| Memory (10k chunks) | **~23 MB** |
+| Device | EdgeVDB | hnswlib | zvec | Exact scan | sqlite-vec |
+|---|---:|---:|---:|---:|---:|
+| Snapdragon 8 Gen 3 | **0.48 ms** | 1.13 ms | 1.01 ms | 2.78 ms | 42.6 ms |
+| Snapdragon 695 | **0.61 ms** | 1.15 ms | 1.04 ms | 7.50 ms | 59.5 ms |
+| Dimensity 900 | **0.61 ms** | 1.05 ms | 1.06 ms | 7.22 ms | 65.1 ms |
+
+hnswlib and zvec are shown at the same recall as EdgeVDB; exact scan and
+sqlite-vec search exhaustively. See [BENCHMARKS.md](BENCHMARKS.md) for the
+full results, the method, what is not yet measured, and how to run the same
+benchmark on your own device from the demo app.
 
 ## Documentation
 
