@@ -1,6 +1,6 @@
 # EdgeVDB Core — Implementation Source
 
-> **C++17 implementation of the EdgeVDB vector database core with HNSW ANN, hybrid retrieval, knowledge graph, and CRDT sync.**
+> **C++17 implementation of the EdgeVDB vector database core with HNSW ANN, hybrid retrieval, knowledge graph, and last-writer-wins sync.**
 
 This directory contains the complete C++17 implementation of the EdgeVDB core library. All source files are designed for:
 
@@ -261,7 +261,7 @@ struct RelationEdge {
 - Directed edges with typed relations
 - Forward and reverse indexing
 - Multi-hop traversal support
-- CRDT sync support
+- Last-writer-wins sync support
 
 **Indexes:**
 - Forward: `(from_id, relation_type) → [to_ids]`
@@ -326,10 +326,10 @@ Query orchestration combining HNSW search and hybrid ranking.
 ### Sync Engine
 
 #### `sync_engine.hpp` / `sync_engine.cpp`
-CRDT-based synchronization engine for multi-device sync.
+Last-writer-wins (LWW) synchronization engine for multi-device sync.
 
 **Algorithm:**
-- Last-Writer-Wins (LWW) with vector clocks
+- Last-Writer-Wins (LWW) with per-device logical (Lamport) clocks
 - Per-device logical clocks
 - Delta-based synchronization
 - Conflict resolution by timestamp

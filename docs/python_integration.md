@@ -227,7 +227,7 @@ db = EdgeVDB(
 ```python
 from edgevdb import version, set_log_level
 
-print(f"EdgeVDB v{version()}")  # "0.2.0"
+print(f"EdgeVDB v{version()}")  # "0.3.0"
 set_log_level(2)  # 0=off, 1=error, 2=info, 3=debug
 ```
 

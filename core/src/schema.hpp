@@ -36,7 +36,7 @@ struct ObjectRecord {
     uint8_t data[4096];                 // serialized property blob (JSON string)
     uint64_t created_at;               // Unix millis
     uint64_t updated_at;               // Unix millis
-    uint64_t sync_vector_clock;        // for CRDT sync
+    uint64_t sync_vector_clock;        // logical clock for LWW sync
     bool is_deleted;                   // soft delete tombstone
 
     ObjectRecord() {

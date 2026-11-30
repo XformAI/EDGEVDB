@@ -7,7 +7,7 @@
 **Built by [XformAI](https://www.xformai.in/) — Transforming AI for the Real World**
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.0-green.svg)]()
+[![Version](https://img.shields.io/badge/version-0.3.0-green.svg)]()
 [![PyPI](https://img.shields.io/pypi/v/edgevdb.svg)](https://pypi.org/project/edgevdb/)
 [![Android](https://img.shields.io/badge/android-GitHub%20Packages-brightgreen.svg)](https://github.com/XformAI/EDGEVDB/packages)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-orange.svg)]()
@@ -22,12 +22,18 @@
 
 > **Embeddable cross-platform vector database with HNSW ANN, hybrid retrieval, knowledge graph, relational object store, and LWW logical-clock sync — all in a single zero-dependency C++ library.**
 
+### What's new in 0.3.0
+
+- **Fastest on-device search we measured**: on three Android devices EdgeVDB reaches 0.994 recall@10 over 57,638 real embeddings in 0.48–0.61 ms, 1.7–2.3× faster than hnswlib and zvec at the same recall. See [BENCHMARKS.md](BENCHMARKS.md).
+- **A better graph by default**: diversity neighbour selection (HNSW Alg. 4) is now the default and is also applied when a neighbour list is trimmed, which keeps long-range links and raises recall at a given beam width (0.940 vs 0.889 recall@10 at `ef=16`). Lists are maintained incrementally at one byte per node, so builds stay fast. Existing index files load unchanged. Set `hnsw_use_heuristic_selection=0` for the previous closest-M behaviour.
+- **Benchmark on your own device**: the Android demo app has a Benchmark screen, and the same benchmark runs on desktop (`device_bench`). It can compare against hnswlib, USearch, sqlite-vec and zvec.
+- **Demo app starts without the embedding model** bundled.
+
 ### What's new in 0.2.0
 
 - **Integrity & durability**: real (enforced) CRC-32 on every store, crash-safe atomic saves (temp file + rename), bounds-validated loaders, automatic HNSW rebuild from the chunk store on index corruption.
 - **Concurrency**: per-query visited-list pool — concurrent `query_vector` calls are now genuinely race-free.
 - **Correct sync**: logical clocks (not wall time), device-partitioned chunk IDs that survive replication, delete tombstones, idempotent delta application; replicas provably converge (see `tests/test_sync_convergence.cpp`).
-- **A better graph by default**: diversity neighbour selection (HNSW Alg. 4) is now the default and is also applied when a neighbour list is trimmed, which keeps long-range links and raises recall at a given beam width (0.940 vs 0.889 recall@10 at `ef=16` on 57k real embeddings). Set `hnsw_use_heuristic_selection=0` for the previous closest-M behaviour.
 - **Ranking options**: `ranker_mode=1/2` (RRF / knowledge-graph-boosted RRF fusion).
 - **Experimental search modes** (off by default): `hnsw_adaptive_ef` (re-search with a wider beam on ambiguous queries) and `hnsw_quantized_search` (int8 traversal + exact re-rank). On current builds plain float32 search at a suitable `hnsw_ef_search` is faster than either; see [BENCHMARKS.md](BENCHMARKS.md).
 - **Honesty**: the built-in embedder without ONNX Runtime is a deterministic **hash fallback for testing only** — it is not semantic. Check `evdb_embedder_is_semantic()` / `Embedder.is_semantic`; use pre-computed embeddings (`insert_chunk`/`query_vector`) for production search.

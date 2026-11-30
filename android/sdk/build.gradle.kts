@@ -58,7 +58,7 @@ tasks.withType<Jar> {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-val libVersion = findProperty("EDGEVDB_VERSION") as String? ?: "0.2.0"
+val libVersion = findProperty("EDGEVDB_VERSION") as String? ?: "0.3.0"
 
 publishing {
     publications {
@@ -73,7 +73,7 @@ publishing {
 
             pom {
                 name.set("EdgeVDB Android SDK")
-                description.set("On-device vector database with HNSW, hybrid retrieval, knowledge graph, and CRDT sync")
+                description.set("On-device vector database with HNSW, hybrid retrieval, knowledge graph, and last-writer-wins sync")
                 url.set("https://github.com/XformAI/EDGEVDB")
 
                 licenses {
