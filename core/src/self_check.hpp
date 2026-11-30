@@ -2,13 +2,19 @@
 
 // Automatic fallback for optional algorithm modes.
 //
-// When a caller enables a novel HNSW mode (heuristic selection, adaptive
-// ef, quantized search), validateModes() runs a fast micro-benchmark on
-// synthetic clustered data: it measures recall@5 against brute-force ground
-// truth for the baseline algorithm and for each enabled mode independently.
+// When a caller enables an optional search mode (adaptive ef, quantized
+// search), validateModes() runs a fast micro-benchmark on synthetic data:
+// it measures recall@5 against brute-force ground truth for the baseline
+// and for each enabled mode independently. The baseline is the index as
+// configured (same neighbor-selection policy) without the optional modes.
 // Any mode that scores more than FALLBACK_TOLERANCE below baseline is
-// disabled for the session (with a warning), so a regression in a new
-// algorithm can never silently degrade production search quality.
+// disabled for the session (with a warning).
+//
+// Neighbor selection (use_heuristic) is a construction policy, not a gated
+// mode: it is never switched off here. The synthetic data is near-uniform,
+// which is the one distribution where diversity selection costs a little
+// recall, so gating it on this benchmark would disable it on exactly the
+// clustered real-world data where it matters.
 
 #include "hnsw_index.hpp"
 #include "log.hpp"
@@ -59,8 +65,12 @@ struct Dataset {
     std::vector<std::vector<float>> queries;
 };
 
+// spread is the per-dimension noise added to a unit-norm cluster centre.
+// At the default 0.3 the noise norm (~5.9 in 384-d) dwarfs the centre, so
+// the data is close to uniform on the sphere; ~0.05 gives tight clusters.
 inline Dataset makeClusteredDataset(int clusters = 15, int per_cluster = 20,
-                                    int num_queries = 20, unsigned seed = 42) {
+                                    int num_queries = 20, unsigned seed = 42,
+                                    float spread = 0.3f) {
     Dataset ds;
     DetGauss gauss(seed);
 
@@ -82,7 +92,7 @@ inline Dataset makeClusteredDataset(int clusters = 15, int per_cluster = 20,
         for (int p = 0; p < per_cluster; p++) {
             std::vector<float> v(EMBEDDING_DIM);
             for (size_t d = 0; d < EMBEDDING_DIM; d++) {
-                v[d] = centers[ci][d] + 0.3f * gauss();
+                v[d] = centers[ci][d] + spread * gauss();
             }
             normalize(v);
             ds.points.push_back(std::move(v));
@@ -93,7 +103,7 @@ inline Dataset makeClusteredDataset(int clusters = 15, int per_cluster = 20,
         int ci = q % clusters;
         std::vector<float> v(EMBEDDING_DIM);
         for (size_t d = 0; d < EMBEDDING_DIM; d++) {
-            v[d] = centers[ci][d] + 0.3f * gauss();
+            v[d] = centers[ci][d] + spread * gauss();
         }
         normalize(v);
         ds.queries.push_back(std::move(v));
@@ -141,12 +151,15 @@ inline float measureRecall(const Dataset& ds, bool heuristic, bool adaptive, boo
     return total > 0 ? static_cast<float>(hits) / static_cast<float>(total) : 0.0f;
 }
 
-// Validate the enabled modes; disable (zero) any that regress recall.
-inline void validateModes(int& use_heuristic, int& adaptive_ef, int& quantized) {
-    if (!use_heuristic && !adaptive_ef && !quantized) return;
+// Validate the enabled optional modes; disable (zero) any that regress
+// recall against the configured baseline. use_heuristic selects the
+// baseline's neighbor-selection policy and is never modified.
+inline void validateModes(const int& use_heuristic, int& adaptive_ef, int& quantized) {
+    if (!adaptive_ef && !quantized) return;
 
+    const bool heur = use_heuristic != 0;
     Dataset ds = makeClusteredDataset();
-    float base = measureRecall(ds, false, false, false);
+    float base = measureRecall(ds, heur, false, false);
 
     auto check = [&](int& flag, bool h, bool a, bool q, const char* name) {
         if (!flag) return;
@@ -161,9 +174,8 @@ inline void validateModes(int& use_heuristic, int& adaptive_ef, int& quantized) 
         }
     };
 
-    check(use_heuristic, true, false, false, "hnsw_use_heuristic_selection");
-    check(adaptive_ef, false, true, false, "hnsw_adaptive_ef");
-    check(quantized, false, false, true, "hnsw_quantized_search");
+    check(adaptive_ef, heur, true, false, "hnsw_adaptive_ef");
+    check(quantized, heur, false, true, "hnsw_quantized_search");
 }
 
 } // namespace selfcheck

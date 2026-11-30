@@ -12,7 +12,8 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun HomeScreen(
     onNavigateToIngest: () -> Unit,
-    onNavigateToSearch: () -> Unit
+    onNavigateToSearch: () -> Unit,
+    onNavigateToBenchmark: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -52,6 +53,15 @@ fun HomeScreen(
             )
         ) {
             Text("🔍  Semantic Search", fontSize = 16.sp)
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        OutlinedButton(
+            onClick  = onNavigateToBenchmark,
+            modifier = Modifier.fillMaxWidth().height(56.dp)
+        ) {
+            Text("⏱  Benchmark", fontSize = 16.sp)
         }
 
         Spacer(modifier = Modifier.height(48.dp))

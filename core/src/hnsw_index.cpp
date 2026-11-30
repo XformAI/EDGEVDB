@@ -128,6 +128,18 @@ HNSWIndex::searchLayer(const SearchContext& ctx, uint32_t entry_pt, int ef, int 
 
         // Explore neighbors of candidate at this layer
         if (layer < static_cast<int>(nodes_[cand_idx].neighbors.size())) {
+#if defined(__GNUC__) || defined(__clang__)
+            // Vectors live in separate allocations, so each distance below
+            // would otherwise start with a cache miss; request them up front.
+            for (uint32_t neighbor_idx : nodes_[cand_idx].neighbors[layer]) {
+                if (neighbor_idx >= nodes_.size() || vl.visited(neighbor_idx)) continue;
+                const char* p = ctx.quantized
+                    ? reinterpret_cast<const char*>(codes_[neighbor_idx].data())
+                    : reinterpret_cast<const char*>(embeddings_[neighbor_idx].data());
+                __builtin_prefetch(p);
+                __builtin_prefetch(p + 64);
+            }
+#endif
             for (uint32_t neighbor_idx : nodes_[cand_idx].neighbors[layer]) {
                 if (neighbor_idx >= nodes_.size()) continue;
                 if (nodes_[neighbor_idx].deleted) continue;
@@ -188,7 +200,8 @@ std::vector<uint32_t> HNSWIndex::selectNeighborsSimple(const MaxHeap& candidates
     return result;
 }
 
-std::vector<uint32_t> HNSWIndex::selectNeighborsHeuristic(const MaxHeap& candidates, int M_max) const {
+std::vector<uint32_t> HNSWIndex::selectNeighborsHeuristic(const MaxHeap& candidates, int M_max,
+                                                          int* diverse_out) const {
     auto tmp = candidates;
     std::vector<DistPair> sorted;
     while (!tmp.empty()) {
@@ -222,8 +235,12 @@ std::vector<uint32_t> HNSWIndex::selectNeighborsHeuristic(const MaxHeap& candida
         }
     }
 
+    if (diverse_out) *diverse_out = static_cast<int>(selected.size());
+
     // keepPrunedConnections: fill remaining slots with the closest pruned
-    // candidates so nodes are never left under-connected.
+    // candidates so nodes are never left under-connected. The result is
+    // therefore ordered: diverse links (closest first), then back-filled
+    // links (closest first). addReverseLink relies on that layout.
     for (const auto& [dist, idx] : pruned) {
         if (static_cast<int>(selected.size()) >= M_max) break;
         selected.push_back(idx);
@@ -232,9 +249,148 @@ std::vector<uint32_t> HNSWIndex::selectNeighborsHeuristic(const MaxHeap& candida
     return selected;
 }
 
-std::vector<uint32_t> HNSWIndex::selectNeighbors(const MaxHeap& candidates, int M_max) const {
-    return use_heuristic_ ? selectNeighborsHeuristic(candidates, M_max)
-                          : selectNeighborsSimple(candidates, M_max);
+std::vector<uint32_t> HNSWIndex::selectNeighbors(const MaxHeap& candidates, int M_max,
+                                                 int* diverse_out) const {
+    if (use_heuristic_) return selectNeighborsHeuristic(candidates, M_max, diverse_out);
+    if (diverse_out) *diverse_out = -1;
+    return selectNeighborsSimple(candidates, M_max);
+}
+
+// Add `link` to `owner`'s neighbor list at `layer`, trimming back to M_max
+// when the list is full. d_link is the distance between the two nodes.
+//
+// Trimming uses the same policy as selectNeighbors: plain closest-M under
+// the heuristic policy would discard the long-range links it kept, which
+// disconnects clusters from each other.
+//
+// Lists are full for almost their whole life (back-fill), so nearly every
+// reverse link overflows, and re-running the O(M^2) selection each time
+// dominated build cost. At layer 0 the list layout [diverse..., back-filled...]
+// plus a one-byte diverse count lets one new link be placed incrementally:
+// it is tested only against the diverse links closer than it, and if it is
+// kept, only the diverse links farther than it are re-tested against it.
+// Back-filled links are not re-promoted when the link that pruned them is
+// demoted, so the result can differ slightly from a full re-selection.
+void HNSWIndex::addReverseLink(uint32_t owner, int layer, uint32_t link, float d_link) {
+    auto& list = nodes_[owner].neighbors[layer];
+    const int M_max = (layer == 0) ? M0_ : M_;
+    const size_t n = list.size();
+
+    if (static_cast<int>(n) < M_max) {
+        list.push_back(link);
+        if (layer == 0) diverse0_[owner] = DIVERSE_UNKNOWN;
+        return;
+    }
+
+    const float* owner_emb = getEmbedding(owner);
+    const bool incremental = use_heuristic_ && layer == 0 && M_max < DIVERSE_UNKNOWN &&
+                             static_cast<int>(n) == M_max &&
+                             diverse0_[owner] != DIVERSE_UNKNOWN;
+
+    if (!incremental) {
+        std::vector<DistPair> sorted;
+        sorted.reserve(n + 1);
+        for (uint32_t nb : list) {
+            sorted.push_back({cosineDistance(owner_emb, getEmbedding(nb), EMBEDDING_DIM), nb});
+        }
+        sorted.push_back({d_link, link});
+
+        if (!use_heuristic_) {
+            std::sort(sorted.begin(), sorted.end());
+            list.clear();
+            for (int i = 0; i < M_max; i++) list.push_back(sorted[i].second);
+            if (layer == 0) diverse0_[owner] = DIVERSE_UNKNOWN;
+            return;
+        }
+
+        MaxHeap heap(std::less<DistPair>(), std::move(sorted));
+        int diverse = 0;
+        list = selectNeighborsHeuristic(heap, M_max, &diverse);
+        if (layer == 0) {
+            diverse0_[owner] = (M_max < DIVERSE_UNKNOWN) ? static_cast<uint8_t>(diverse)
+                                                         : DIVERSE_UNKNOWN;
+        }
+        return;
+    }
+
+    // list[0..sc) are the diverse links, list[sc..n) the back-filled ones;
+    // each part is ordered by distance to the owner. Owner distances are
+    // not stored, so they are computed on demand and only where needed.
+    const size_t sc = diverse0_[owner];
+    scratch_d_.assign(n, -1.0f);
+    auto dist = [&](size_t i) -> float {
+        float& d = scratch_d_[i];
+        if (d < 0.0f) d = cosineDistance(owner_emb, getEmbedding(list[i]), EMBEDDING_DIM);
+        return d;
+    };
+    // First position in the ordered range [lo, hi) whose distance exceeds d.
+    auto upperBound = [&](size_t lo, size_t hi, float d) -> size_t {
+        while (lo < hi) {
+            size_t mid = lo + (hi - lo) / 2;
+            if (dist(mid) <= d) lo = mid + 1; else hi = mid;
+        }
+        return lo;
+    };
+    const float* link_emb = getEmbedding(link);
+
+    // Is the new link kept? Only diverse links closer to the owner can prune it.
+    bool kept = true;
+    size_t pos = 0; // diverse links closer to the owner than the new link
+    for (; pos < sc && dist(pos) < d_link; pos++) {
+        if (cosineDistance(link_emb, getEmbedding(list[pos]), EMBEDDING_DIM) < d_link) {
+            kept = false;
+            break;
+        }
+    }
+
+    if (!kept) {
+        // Pruned: it competes with the back-filled links only. The farthest
+        // of those is dropped; if that is the new link, nothing changes.
+        if (sc == n || dist(n - 1) <= d_link) return;
+        size_t at = upperBound(sc, n - 1, d_link);
+        list.pop_back();
+        list.insert(list.begin() + static_cast<std::ptrdiff_t>(at), link);
+        return;
+    }
+
+    // Kept: it joins the diverse links and may prune diverse links that are
+    // farther from the owner than it is.
+    scratch_s_.clear();
+    scratch_p_.clear(); // demoted links, in distance order
+    for (size_t i = 0; i < pos; i++) scratch_s_.push_back({0.0f, list[i]});
+    scratch_s_.push_back({d_link, link});
+    for (size_t i = pos; i < sc; i++) {
+        float d = cosineDistance(getEmbedding(list[i]), link_emb, EMBEDDING_DIM);
+        if (d < dist(i)) {
+            scratch_p_.push_back({dist(i), list[i]});
+        } else {
+            scratch_s_.push_back({0.0f, list[i]});
+        }
+    }
+
+    // Merge the demoted links into the back-filled range, then drop one
+    // link: the farthest back-filled one, or the farthest diverse one when
+    // there are none.
+    std::vector<uint32_t>& merged = scratch_ids_;
+    merged.clear();
+    size_t next = sc;
+    for (const auto& dem : scratch_p_) {
+        size_t at = upperBound(next, n, dem.first);
+        for (; next < at; next++) merged.push_back(list[next]);
+        merged.push_back(dem.second);
+    }
+    for (; next < n; next++) merged.push_back(list[next]);
+
+    if (!merged.empty()) {
+        merged.pop_back();
+    } else {
+        scratch_s_.pop_back();
+    }
+
+    list.clear();
+    for (const auto& pr : scratch_s_) list.push_back(pr.second);
+    list.insert(list.end(), merged.begin(), merged.end());
+    diverse0_[owner] = static_cast<uint8_t>(scratch_s_.size());
 }
 
 // ── Insert / remove ───────────────────────────────────────
@@ -263,6 +419,7 @@ void HNSWIndex::insertUnlocked(uint64_t external_id, const float* embedding) {
     node.neighbors.resize(new_level + 1);
     node.deleted = false;
     nodes_.push_back(node);
+    diverse0_.push_back(DIVERSE_UNKNOWN);
 
     // Store embedding
     std::vector<float> emb(embedding, embedding + EMBEDDING_DIM);
@@ -303,29 +460,18 @@ void HNSWIndex::insertUnlocked(uint64_t external_id, const float* embedding) {
         auto candidates = searchLayer(ctx, curr_entry, ef_construction_, layer, vl);
 
         int M_max = (layer == 0) ? M0_ : M_;
-        auto neighbors = selectNeighbors(candidates, M_max);
+        int diverse = -1;
+        auto neighbors = selectNeighbors(candidates, M_max, &diverse);
+        if (layer == 0 && diverse >= 0 && M_max < DIVERSE_UNKNOWN) {
+            diverse0_[new_idx] = static_cast<uint8_t>(diverse);
+        }
 
         // Set bidirectional links
         nodes_[new_idx].neighbors[layer] = neighbors;
         for (uint32_t neighbor_idx : neighbors) {
             if (layer < static_cast<int>(nodes_[neighbor_idx].neighbors.size())) {
-                nodes_[neighbor_idx].neighbors[layer].push_back(new_idx);
-
-                // Trim if over capacity
-                int neighbor_M_max = (layer == 0) ? M0_ : M_;
-                if (static_cast<int>(nodes_[neighbor_idx].neighbors[layer].size()) > neighbor_M_max) {
-                    // Re-select: keep closest
-                    std::vector<DistPair> pairs;
-                    for (uint32_t n : nodes_[neighbor_idx].neighbors[layer]) {
-                        float d = cosineDistance(getEmbedding(neighbor_idx), getEmbedding(n), EMBEDDING_DIM);
-                        pairs.push_back({d, n});
-                    }
-                    std::sort(pairs.begin(), pairs.end());
-                    nodes_[neighbor_idx].neighbors[layer].clear();
-                    for (int i = 0; i < neighbor_M_max && i < static_cast<int>(pairs.size()); i++) {
-                        nodes_[neighbor_idx].neighbors[layer].push_back(pairs[i].second);
-                    }
-                }
+                float d_link = cosineDistance(embedding, getEmbedding(neighbor_idx), EMBEDDING_DIM);
+                addReverseLink(neighbor_idx, layer, new_idx, d_link);
             }
         }
 
@@ -465,6 +611,7 @@ void HNSWIndex::setEfSearch(int ef) {
 
 void HNSWIndex::clearUnlocked() {
     nodes_.clear();
+    diverse0_.clear();
     embeddings_.clear();
     id_to_index_.clear();
     codes_.clear();
@@ -611,6 +758,9 @@ bool HNSWIndex::open() {
     clearUnlocked();
     max_layer_ = ml;
     nodes_.resize(node_count);
+    // The diverse/back-filled split is not persisted; each list recomputes
+    // it with one full selection the first time it overflows after load.
+    diverse0_.assign(node_count, DIVERSE_UNKNOWN);
     embeddings_.resize(node_count);
 
     for (uint32_t i = 0; i < node_count; i++) {
