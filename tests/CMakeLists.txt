@@ -69,6 +69,22 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release")
         ${CMAKE_SOURCE_DIR}/core/include
     )
 
+    # Portable ANN benchmark: the same core (device_bench.hpp) the Android
+    # demo app runs, so desktop/Pi and phone numbers are comparable.
+    add_executable(device_bench benchmarks/device_bench_cli.cpp)
+    target_link_libraries(device_bench PRIVATE edgevdb_core)
+    if(TARGET Threads::Threads)
+        target_link_libraries(device_bench PRIVATE Threads::Threads)
+    endif()
+    target_include_directories(device_bench PRIVATE
+        ${CMAKE_SOURCE_DIR}/core/vendor
+        ${CMAKE_SOURCE_DIR}/core/src
+        ${CMAKE_SOURCE_DIR}/core/include
+    )
+    # Optional third-party engines (-DEVDB_BENCH_*_DIR=...); none by default.
+    include(${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/device_bench_engines.cmake)
+    evdb_bench_add_engines(device_bench)
+
     add_executable(bench_extended benchmarks/bench_extended.cpp)
     target_link_libraries(bench_extended PRIVATE edgevdb_core)
     if(TARGET Threads::Threads)
