@@ -12,8 +12,12 @@ import javax.inject.Inject
 @HiltAndroidApp
 class DemoApplication : Application() {
 
+    // Lazy: building the repository loads the ONNX embedding model from
+    // assets. Resolving it eagerly here crashed the whole app at launch when
+    // model.onnx is not bundled, which also blocked screens that do not need
+    // the model (the benchmark).
     @Inject
-    lateinit var repository: ai.edgevdb.demo.data.RagRepository
+    lateinit var repository: dagger.Lazy<ai.edgevdb.demo.data.RagRepository>
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -21,7 +25,11 @@ class DemoApplication : Application() {
         super.onCreate()
         // Check database stats on startup
         applicationScope.launch {
-            repository.initialize()
+            try {
+                repository.get().initialize()
+            } catch (e: Exception) {
+                Log.w("DemoApplication", "RAG pipeline unavailable (is model.onnx in assets?)", e)
+            }
         }
     }
 }
