@@ -30,6 +30,10 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The action's default list is 'tools platform-tools', but the
+          # 'tools' package no longer exists and sdkmanager fails on it.
+          packages: 'platform-tools'
 
       - name: Install CMake and NDK
         run: |
