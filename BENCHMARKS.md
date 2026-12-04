@@ -1,7 +1,7 @@
 # EdgeVDB Benchmarks
 
-EdgeVDB is built for phones, so that is where we measure it. On three Android
-devices, a flagship and two mid-range chips from two vendors, EdgeVDB is the
+EdgeVDB is built for phones, so that is where we measure it. On four Android
+devices, a flagship and three mid-range chips from two vendors, EdgeVDB is the
 fastest engine we tested at high recall.
 
 **Searching 57,638 real sentence embeddings at 0.994 recall@10** (median time
@@ -12,6 +12,7 @@ per query, one thread):
 | Snapdragon 8 Gen 3 | **0.48 ms** | 1.13 ms (2.3x) | 1.01 ms (2.1x) | 2.78 ms | 42.6 ms |
 | Snapdragon 695 | **0.61 ms** | 1.15 ms (1.9x) | 1.04 ms (1.7x) | 7.50 ms | 59.5 ms |
 | Dimensity 900 | **0.61 ms** | 1.05 ms (1.7x) | 1.06 ms (1.8x) | 7.22 ms | 65.1 ms |
+| Dimensity 7020 | **0.72 ms** | 1.35 ms (1.9x) | 1.47 ms (2.0x) | 8.32 ms | 66.2 ms |
 
 hnswlib and zvec are shown at the same recall as EdgeVDB, interpolated between
 their two nearest settings; the multiplier is how much longer they take.
@@ -49,6 +50,7 @@ Devices:
 | OnePlus CPH2691 | Qualcomm SM8650 (Snapdragon 8 Gen 3) | 1×3.3, 5×3.0–3.1, 2×2.3 | 11 GB | 17 |
 | Samsung SM-X210 | Qualcomm SM6375 (Snapdragon 695) | 2×2.2, 6×1.8 | 7.4 GB | 16 |
 | OnePlus IV2201 | MediaTek MT6877 (Dimensity 900) | 2×2.4, 6×2.0 | 7.5 GB | 13 |
+| Motorola moto g54 5G | MediaTek MT6855 (Dimensity 7020) | 2×2.2, 6×2.0 | 11.6 GB | 15 |
 
 ## Full results: 57,638 vectors (FiQA)
 
@@ -79,16 +81,25 @@ to index all 57,638 vectors, from a single run.
 | hnswlib | 0.899 / 0.26 | 0.958 / 0.40 | 0.989 / 0.67 | 0.996 / 1.17 | 1.000 / 2.01 | 108 s |
 | zvec | 0.905 / 0.49 | 0.964 / 0.63 | 0.990 / 0.87 | 0.998 / 1.21 | 0.999 / 1.87 | 77 s |
 
+### Dimensity 7020
+
+| Engine | ef=16 | ef=32 | ef=64 | ef=128 | ef=256 | Build |
+|---|---|---|---|---|---|---:|
+| **EdgeVDB** | 0.940 / 0.24 | 0.976 / 0.41 | 0.994 / 0.72 | 0.998 / 1.17 | 0.999 / 2.24 | 117 s |
+| hnswlib | 0.899 / 0.31 | 0.958 / 0.50 | 0.989 / 0.84 | 0.996 / 1.52 | 1.000 / 2.53 | 119 s |
+| zvec | 0.907 / 0.96 | 0.965 / 1.04 | 0.989 / 1.30 | 0.998 / 1.58 | 0.999 / 2.26 | 86 s |
+
 What the tables show:
 
 - **EdgeVDB reaches a given recall with a narrower beam.** At `ef=16` it is
   already at 0.940, where the others are near 0.90. That is what makes it
   faster at equal recall.
-- **The result is the same on all three devices**, and EdgeVDB's recall is
+- **The result is the same on all four devices**, and EdgeVDB's recall is
   identical on each to four decimal places: the index it builds does not
   depend on the platform.
 - **EdgeVDB's lead holds up to about 0.998 recall.** At the widest beam
-  (`ef=256`, recall above 0.999) zvec is slightly faster, and zvec builds its
+  (`ef=256`, recall above 0.999) zvec is level with EdgeVDB on the Dimensity
+  7020 and slightly faster on the other three devices, and zvec builds its
   index somewhat faster.
 - **Build time varies between runs on a phone** (EdgeVDB took 96 s and 70 s in
   two runs on the Snapdragon 8 Gen 3). Query latency and recall were stable.
@@ -101,13 +112,13 @@ The laptop comparison below, where both are tuned, shows the two level.
 
 Each cell is **recall@10 / median milliseconds per query**.
 
-| Engine | Snapdragon 8 Gen 3 | Snapdragon 695 | Dimensity 900 |
-|---|---|---|---|
-| Exact scan | 1.000 / 0.16 | 1.000 / 0.63 | 1.000 / 0.69 |
-| **EdgeVDB**, ef=64 | 0.996 / 0.08 | 0.996 / 0.39 | 0.996 / 0.37 |
-| hnswlib, ef=64 | 0.995 / 0.38 | 0.995 / 0.47 | 0.995 / 0.46 |
-| zvec, ef=64 | 0.994 / 0.99 | 0.994 / 0.61 | 0.994 / 1.65 |
-| sqlite-vec | 1.000 / 3.93 | 1.000 / 5.78 | 1.000 / 6.30 |
+| Engine | Snapdragon 8 Gen 3 | Snapdragon 695 | Dimensity 900 | Dimensity 7020 |
+|---|---|---|---|---|
+| Exact scan | 1.000 / 0.16 | 1.000 / 0.63 | 1.000 / 0.69 | 1.000 / 0.81 |
+| **EdgeVDB**, ef=64 | 0.996 / 0.08 | 0.996 / 0.39 | 0.996 / 0.37 | 0.996 / 0.48 |
+| hnswlib, ef=64 | 0.995 / 0.38 | 0.995 / 0.47 | 0.995 / 0.46 | 0.995 / 0.55 |
+| zvec, ef=64 | 0.994 / 0.99 | 0.994 / 0.61 | 0.994 / 1.65 | 0.995 / 1.07 |
+| sqlite-vec | 1.000 / 3.93 | 1.000 / 5.78 | 1.000 / 6.30 | 1.000 / 6.10 |
 
 At a few thousand vectors an exhaustive scan is a real alternative to an
 index. EdgeVDB is the only engine here that beats the scan on every device.
@@ -155,7 +166,7 @@ As packaged for Android arm64 in the benchmark app (NDK 25):
 EdgeVDB has an experimental mode (`hnsw_quantized_search`) that searches the
 graph on int8-quantised vectors and re-ranks with float32. On current builds
 **float32 search, the default, is faster**: for the same recall the int8 mode
-takes 32%, 15% and 20% longer on the three devices above. Its int8 distance
+takes 7% to 32% longer on the four devices above. Its int8 distance
 kernel is not yet vectorised, and it keeps the float32 vectors for
 re-ranking, so it does not save memory either. Use the default until a NEON
 int8 kernel and quantised-only storage land.
@@ -165,6 +176,7 @@ int8 kernel and quantised-only storage land.
 | Snapdragon 8 Gen 3 | 0.976 / 0.28 | 0.976 / 0.37 |
 | Snapdragon 695 | 0.976 / 0.35 | 0.976 / 0.40 |
 | Dimensity 900 | 0.976 / 0.34 | 0.976 / 0.41 |
+| Dimensity 7020 | 0.976 / 0.41 | 0.976 / 0.44 |
 
 ## What these benchmarks do not cover
 
