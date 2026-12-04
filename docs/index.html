@@ -56,7 +56,7 @@
         <div class="hero-content">
             <div class="hero-badge">
                 <span class="badge-dot"></span>
-                <span>v0.2.0 · Open Source · Apache 2.0</span>
+                <span>v0.3.0 · Open Source · Apache 2.0</span>
             </div>
             <h1 class="hero-title">
                 On-Device <span class="gradient-text">Vector Database</span>
@@ -74,18 +74,18 @@
             </p>
             <div class="hero-stats">
                 <div class="stat-item" id="stat-latency">
-                    <span class="stat-value">0.99<span class="stat-unit">ms</span></span>
-                    <span class="stat-label">Query Latency</span>
+                    <span class="stat-value">0.48<span class="stat-unit">ms</span></span>
+                    <span class="stat-label">Query on a Phone</span>
                 </div>
                 <div class="stat-divider"></div>
                 <div class="stat-item" id="stat-recall">
-                    <span class="stat-value">96.8<span class="stat-unit">%</span></span>
-                    <span class="stat-label">Recall@5</span>
+                    <span class="stat-value">99.4<span class="stat-unit">%</span></span>
+                    <span class="stat-label">Recall@10</span>
                 </div>
                 <div class="stat-divider"></div>
                 <div class="stat-item" id="stat-size">
-                    <span class="stat-value">428<span class="stat-unit">KB</span></span>
-                    <span class="stat-label">Library Size</span>
+                    <span class="stat-value">324<span class="stat-unit">KB</span></span>
+                    <span class="stat-label">Android Library</span>
                 </div>
                 <div class="stat-divider"></div>
                 <div class="stat-item" id="stat-deps">
@@ -145,7 +145,7 @@
                         </div>
                     </div>
                     <h3>HNSW ANN Index</h3>
-                    <p>384-dim float32 vectors with M=16, ef=200/64. Sub-millisecond query latency at 10K vectors with 96.8% recall.</p>
+                    <p>384-dim float32 vectors with M=16 and diversity neighbour selection. 0.994 recall@10 over 57K real embeddings in 0.48–0.72 ms on four Android devices.</p>
                     <div class="feature-specs">
                         <span class="spec">O(log N) query</span>
                         <span class="spec">NEON / SSE2</span>
@@ -598,123 +598,104 @@ evdb_close(db);</code></pre>
             <div class="section-header">
                 <span class="section-tag">Performance</span>
                 <h2 class="section-title">Real numbers. <span class="gradient-text">No asterisks.</span></h2>
-                <p class="section-desc">All benchmarks are measured on real hardware — Intel i7-1165G7, 16 GB DDR4, Windows 11.</p>
+                <p class="section-desc">Measured on four Android devices with real sentence embeddings (BEIR FiQA, 57,638 vectors, all-MiniLM-L6-v2) and queries that are not in the index. One thread, median time per query. <a href="https://github.com/XformAI/EDGEVDB/blob/main/BENCHMARKS.md" target="_blank">Full results and method</a>.</p>
             </div>
             <div class="bench-cards">
                 <div class="bench-card" id="bench-query">
                     <div class="bench-card-header">
                         <h3>Query Latency</h3>
-                        <span class="bench-subtitle">10K chunks · 384-dim · top-5</span>
+                        <span class="bench-subtitle">57,638 vectors · 0.994 recall@10 · Snapdragon 695</span>
                     </div>
                     <div class="bench-bars">
                         <div class="bench-bar-row">
-                            <span class="bench-label">EdgeVDB (C++)</span>
+                            <span class="bench-label">EdgeVDB</span>
                             <div class="bench-bar-track">
-                                <div class="bench-bar bench-bar-hero" style="--bar-width: 2%" data-value="0.99 ms"></div>
+                                <div class="bench-bar bench-bar-hero" style="--bar-width: 8%" data-value="0.61 ms"></div>
                             </div>
-                            <span class="bench-value">0.99 ms</span>
+                            <span class="bench-value">0.61 ms</span>
                         </div>
                         <div class="bench-bar-row">
-                            <span class="bench-label">EdgeVDB (Python)</span>
+                            <span class="bench-label">zvec</span>
                             <div class="bench-bar-track">
-                                <div class="bench-bar bench-bar-accent" style="--bar-width: 15%" data-value="7.74 ms"></div>
+                                <div class="bench-bar bench-bar-muted" style="--bar-width: 14%" data-value="1.04 ms"></div>
                             </div>
-                            <span class="bench-value">7.74 ms</span>
+                            <span class="bench-value">1.04 ms</span>
                         </div>
                         <div class="bench-bar-row">
-                            <span class="bench-label">Qdrant</span>
+                            <span class="bench-label">hnswlib</span>
                             <div class="bench-bar-track">
-                                <div class="bench-bar bench-bar-muted" style="--bar-width: 10%" data-value="~2-5 ms"></div>
+                                <div class="bench-bar bench-bar-muted" style="--bar-width: 15%" data-value="1.15 ms"></div>
                             </div>
-                            <span class="bench-value">~2-5 ms</span>
+                            <span class="bench-value">1.15 ms</span>
                         </div>
                         <div class="bench-bar-row">
-                            <span class="bench-label">Chroma</span>
+                            <span class="bench-label">Exact scan</span>
                             <div class="bench-bar-track">
-                                <div class="bench-bar bench-bar-muted" style="--bar-width: 30%" data-value="~5-15 ms"></div>
+                                <div class="bench-bar bench-bar-muted" style="--bar-width: 100%" data-value="7.50 ms"></div>
                             </div>
-                            <span class="bench-value">~5-15 ms</span>
+                            <span class="bench-value">7.50 ms</span>
                         </div>
                         <div class="bench-bar-row">
-                            <span class="bench-label">Pinecone</span>
+                            <span class="bench-label">sqlite-vec (bar capped)</span>
                             <div class="bench-bar-track">
-                                <div class="bench-bar bench-bar-muted" style="--bar-width: 100%" data-value="~20-50 ms"></div>
+                                <div class="bench-bar bench-bar-muted" style="--bar-width: 100%" data-value="59.5 ms"></div>
                             </div>
-                            <span class="bench-value">~20-50 ms</span>
+                            <span class="bench-value">59.5 ms</span>
                         </div>
                     </div>
                 </div>
                 <div class="bench-card" id="bench-throughput">
                     <div class="bench-card-header">
-                        <h3>Insert Throughput</h3>
-                        <span class="bench-subtitle">C++ Native · 384-dim embeddings</span>
+                        <h3>Four Devices</h3>
+                        <span class="bench-subtitle">Same data · 0.994 recall@10 · median ms</span>
                     </div>
                     <div class="bench-table">
                         <div class="bench-table-header">
-                            <span>Chunks</span><span>Time</span><span>Throughput</span>
+                            <span>Device</span><span>Next fastest</span><span>EdgeVDB</span>
                         </div>
                         <div class="bench-table-row">
-                            <span>100</span><span>9.1 ms</span><span class="highlight">10,931/s</span>
+                            <span>Snapdragon 8 Gen 3</span><span>1.01 ms</span><span class="highlight">0.48 ms</span>
                         </div>
                         <div class="bench-table-row">
-                            <span>1,000</span><span>242 ms</span><span class="highlight">4,128/s</span>
+                            <span>Snapdragon 695</span><span>1.04 ms</span><span class="highlight">0.61 ms</span>
                         </div>
                         <div class="bench-table-row">
-                            <span>5,000</span><span>2,877 ms</span><span class="highlight">1,738/s</span>
+                            <span>Dimensity 900</span><span>1.05 ms</span><span class="highlight">0.61 ms</span>
                         </div>
                         <div class="bench-table-row">
-                            <span>10,000</span><span>9,495 ms</span><span class="highlight">1,053/s</span>
-                        </div>
-                        <div class="bench-table-row">
-                            <span>15,000</span><span>18,941 ms</span><span class="highlight">792/s</span>
+                            <span>Dimensity 7020</span><span>1.35 ms</span><span class="highlight">0.72 ms</span>
                         </div>
                     </div>
                 </div>
                 <div class="bench-card" id="bench-size">
                     <div class="bench-card-header">
                         <h3>Library Size</h3>
-                        <span class="bench-subtitle">Stripped binaries</span>
+                        <span class="bench-subtitle">Native library, as built for the benchmark</span>
                     </div>
                     <div class="size-chart">
                         <div class="size-item">
                             <div class="size-bar-container">
-                                <div class="size-bar" style="--size-height: 15%">
-                                    <span class="size-val">428 KB</span>
-                                </div>
-                            </div>
-                            <span class="size-label">EdgeVDB<br/>Desktop</span>
-                        </div>
-                        <div class="size-item">
-                            <div class="size-bar-container">
                                 <div class="size-bar size-bar-accent" style="--size-height: 8%">
-                                    <span class="size-val">241 KB</span>
+                                    <span class="size-val">324 KB</span>
                                 </div>
                             </div>
-                            <span class="size-label">EdgeVDB<br/>Android</span>
+                            <span class="size-label">EdgeVDB<br/>Android arm64</span>
                         </div>
                         <div class="size-item">
                             <div class="size-bar-container">
-                                <div class="size-bar size-bar-muted" style="--size-height: 35%">
-                                    <span class="size-val">~5 MB</span>
+                                <div class="size-bar" style="--size-height: 12%">
+                                    <span class="size-val">553 KB</span>
                                 </div>
                             </div>
-                            <span class="size-label">FAISS</span>
-                        </div>
-                        <div class="size-item">
-                            <div class="size-bar-container">
-                                <div class="size-bar size-bar-muted" style="--size-height: 65%">
-                                    <span class="size-val">~30 MB</span>
-                                </div>
-                            </div>
-                            <span class="size-label">Qdrant</span>
+                            <span class="size-label">EdgeVDB<br/>Linux x86-64</span>
                         </div>
                         <div class="size-item">
                             <div class="size-bar-container">
                                 <div class="size-bar size-bar-muted" style="--size-height: 90%">
-                                    <span class="size-val">~50 MB</span>
+                                    <span class="size-val">32.9 MB</span>
                                 </div>
                             </div>
-                            <span class="size-label">Chroma</span>
+                            <span class="size-label">zvec<br/>Android arm64</span>
                         </div>
                     </div>
                 </div>
@@ -759,7 +740,7 @@ evdb_close(db);</code></pre>
                                 <td><span class="cross">✗</span></td>
                             </tr>
                             <tr>
-                                <td>CRDT sync</td>
+                                <td>Device sync</td>
                                 <td class="highlight-col"><span class="check">Built-in</span></td>
                                 <td><span class="cross">✗</span></td>
                                 <td>Raft</td>
@@ -809,13 +790,13 @@ evdb_close(db);</code></pre>
                 <div class="platform-card" id="platform-android">
                     <div class="platform-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="var(--accent-secondary)"><path d="M6 18c0 .55.45 1 1 1h1v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h2v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8C2.67 8 2 8.67 2 9.5v7c0 .83.67 1.5 1.5 1.5S5 17.33 5 16.5v-7C5 8.67 4.33 8 3.5 8zm17 0c-.83 0-1.5.67-1.5 1.5v7c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-7c0-.83-.67-1.5-1.5-1.5zm-4.97-5.84l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48A5.84 5.84 0 0012 1c-.96 0-1.86.23-2.66.63L7.85.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.31 1.31A5.98 5.98 0 006 7h12a5.98 5.98 0 00-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/></svg></div>
                     <h3>Android</h3>
-                    <p>Kotlin SDK with JNI bridge. AAR distribution via Maven Central.</p>
+                    <p>Kotlin SDK with JNI bridge. AAR distribution via GitHub Packages.</p>
                     <div class="platform-specs">
                         <span>arm64-v8a</span>
                         <span>x86_64</span>
                         <span>NDK r25+</span>
                     </div>
-                    <span class="platform-size">241 KB native lib</span>
+                    <span class="platform-size">324 KB native lib</span>
                 </div>
                 <div class="platform-card" id="platform-ios">
                     <div class="platform-icon"><svg width="32" height="36" viewBox="0 0 814 1000" fill="var(--accent-secondary)"><path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76.5 0-103.7 40.8-165.9 40.8s-105.6-57.4-155.5-127.3C34.4 784.7 0 652.7 0 524.7c0-191.4 124.5-293 247.9-293 65.4 0 119.8 42.8 160.8 42.8 39.4 0 100.9-45.5 174.5-45.5 28.3 0 130.1 2.6 197.5 96.9z"/><path d="M554.1 0c3.2 25.7-7.4 51.4-21.8 70.7-19 25.7-52.1 45.4-83.9 42.8-4.5-25.7 8.7-52.7 22.4-69.3 19-24.4 54.7-43.5 83.3-44.2z"/></svg></div>
@@ -850,7 +831,7 @@ evdb_close(db);</code></pre>
                         <span>Windows</span>
                         <span>RPi</span>
                     </div>
-                    <span class="platform-size">428 KB stripped</span>
+                    <span class="platform-size">553 KB stripped (Linux x86-64)</span>
                 </div>
             </div>
         </div>
@@ -941,7 +922,7 @@ cmake --build build/android-x86_64</code></pre>
                                 <div class="about-highlight-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
                                 <div>
                                     <strong>Performance Obsessed</strong>
-                                    <p>Sub-millisecond queries. 428 KB footprint. SIMD-optimized for ARM & x86.</p>
+                                    <p>Sub-millisecond queries on phones. 324 KB on Android. NEON and SSE2 kernels for ARM &amp; x86.</p>
                                 </div>
                             </div>
                             <div class="about-highlight-item">
