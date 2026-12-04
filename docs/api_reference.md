@@ -715,10 +715,10 @@ int main() {
 
 ## New in 0.2.0
 
-### Config additions (appended to `EvdbConfig`, all default to original behaviour)
+### Config additions (appended to `EvdbConfig`; default to original behaviour except `hnsw_use_heuristic_selection`, which defaults to 1)
 
 ```c
-int   hnsw_use_heuristic_selection; /* diversity neighbour selection (HNSW Alg. 4) */
+int   hnsw_use_heuristic_selection; /* diversity neighbour selection (HNSW Alg. 4), default 1 */
 int   hnsw_adaptive_ef;             /* widen beam only on hard queries */
 int   hnsw_quantized_search;        /* int8 traversal + exact float re-rank */
 int   ranker_mode;                  /* 0 linear | 1 RRF | 2 graph-boosted RRF */

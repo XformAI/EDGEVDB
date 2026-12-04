@@ -33,13 +33,13 @@ EdgeVDB is a cross-platform, embeddable vector database designed for on-device R
 │  │  Chunk Store  │  │  HNSW Index  │  │  Knowledge Graph     │   │
 │  │  (flat file)  │  │  (float32)   │  │  (entity→chunk map)  │   │
 │  │  - CRC32      │  │  - NEON/SSE2 │  │  - Multi-hop         │   │
-│  │  - mmap       │  │  - L2 norm   │  │  - NER              │   │
+│  │  - atomic     │  │  - L2 norm   │  │  - NER              │   │
 │  └──────────────┘  └──────────────┘  └──────────────────────┘   │
 │                                                                  │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────┐   │
 │  │ Object Store  │  │  Relations   │  │   Sync Engine        │   │
-│  │ (NoSQL)       │  │  (FK edges)  │  │   (CRDT / LWW)      │   │
-│  │ - JSON        │  │  - Typed     │  │  - Vector Clock      │   │
+│  │ (NoSQL)       │  │  (FK edges)  │  │   (LWW)              │   │
+│  │ - JSON        │  │  - Typed     │  │  - Logical Clock     │   │
 │  │ - Indexing    │  │  - Directed  │  │  - Delta Sync        │   │
 │  └──────────────┘  └──────────────┘  └──────────────────────┘   │
 │                                                                  │
@@ -208,10 +208,10 @@ struct RelationEdge {
 
 ### Sync Engine
 
-CRDT-based synchronization engine for multi-device sync.
+Last-writer-wins (LWW) synchronization engine for multi-device sync.
 
 **Algorithm:**
-- Last-Writer-Wins (LWW) with vector clocks
+- Last-Writer-Wins (LWW) with per-device logical (Lamport) clocks
 - Per-device logical clocks
 - Delta-based synchronization
 - Automatic conflict resolution

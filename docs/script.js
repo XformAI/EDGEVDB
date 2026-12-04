@@ -184,9 +184,9 @@ document.addEventListener('DOMContentLoaded', () => {
         entries.forEach(entry => {
             if (entry.isIntersecting && !hasAnimated) {
                 hasAnimated = true;
-                animateValue(document.getElementById('stat-latency'), 0.99, 'ms', 1500);
-                animateValue(document.getElementById('stat-recall'), 96.8, '%', 1500);
-                animateValue(document.getElementById('stat-size'), 428, 'KB', 1500);
+                animateValue(document.getElementById('stat-latency'), 0.48, 'ms', 1500);
+                animateValue(document.getElementById('stat-recall'), 99.4, '%', 1500);
+                animateValue(document.getElementById('stat-size'), 324, 'KB', 1500);
                 animateValue(document.getElementById('stat-deps'), 0, '', 800);
             }
         });
