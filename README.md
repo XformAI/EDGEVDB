@@ -24,7 +24,7 @@
 
 ### What's new in 0.3.0
 
-- **Fastest on-device search we measured**: on three Android devices EdgeVDB reaches 0.994 recall@10 over 57,638 real embeddings in 0.48–0.61 ms, 1.7–2.3× faster than hnswlib and zvec at the same recall. See [BENCHMARKS.md](BENCHMARKS.md).
+- **Fastest on-device search we measured**: on four Android devices EdgeVDB reaches 0.994 recall@10 over 57,638 real embeddings in 0.48–0.72 ms, 1.7–2.3× faster than hnswlib and zvec at the same recall. See [BENCHMARKS.md](BENCHMARKS.md).
 - **A better graph by default**: diversity neighbour selection (HNSW Alg. 4) is now the default and is also applied when a neighbour list is trimmed, which keeps long-range links and raises recall at a given beam width (0.940 vs 0.889 recall@10 at `ef=16`). Lists are maintained incrementally at one byte per node, so builds stay fast. Existing index files load unchanged. Set `hnsw_use_heuristic_selection=0` for the previous closest-M behaviour.
 - **Benchmark on your own device**: the Android demo app has a Benchmark screen, and the same benchmark runs on desktop (`device_bench`). It can compare against hnswlib, USearch, sqlite-vec and zvec.
 - **Demo app starts without the embedding model** bundled.
@@ -40,7 +40,7 @@
 
 ## Why EdgeVDB?
 
-- **Fastest on-device search we measured** — 0.994 recall@10 over 57,638 real embeddings in 0.48–0.61 ms on three Android phones and tablets, 1.7–2.3× faster than hnswlib and zvec at the same recall ([benchmarks](BENCHMARKS.md))
+- **Fastest on-device search we measured** — 0.994 recall@10 over 57,638 real embeddings in 0.48–0.72 ms on four Android phones and tablets, 1.7–2.3× faster than hnswlib and zvec at the same recall ([benchmarks](BENCHMARKS.md))
 - **Tiny footprint** — a 324 KB native library on Android arm64. No bloat.
 - **Zero dependencies** — Pure C++17. ONNX Runtime is optional.
 - **Truly cross-platform** — One codebase for Android, iOS, Python, Desktop, and IoT
@@ -320,6 +320,7 @@ embeddings at 0.994 recall@10, median time per query on one thread:
 | Snapdragon 8 Gen 3 | **0.48 ms** | 1.13 ms | 1.01 ms | 2.78 ms | 42.6 ms |
 | Snapdragon 695 | **0.61 ms** | 1.15 ms | 1.04 ms | 7.50 ms | 59.5 ms |
 | Dimensity 900 | **0.61 ms** | 1.05 ms | 1.06 ms | 7.22 ms | 65.1 ms |
+| Dimensity 7020 | **0.72 ms** | 1.35 ms | 1.47 ms | 8.32 ms | 66.2 ms |
 
 hnswlib and zvec are shown at the same recall as EdgeVDB; exact scan and
 sqlite-vec search exhaustively. See [BENCHMARKS.md](BENCHMARKS.md) for the
