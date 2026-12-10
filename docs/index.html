@@ -38,6 +38,7 @@
                 <li><a href="#api">API</a></li>
                 <li><a href="#benchmarks">Benchmarks</a></li>
                 <li><a href="#platforms">Platforms</a></li>
+                <li><a href="#paper">Paper</a></li>
                 <li><a href="#about-xformai">About</a></li>
                 <li><a href="https://www.xformai.in/" target="_blank" class="nav-xformai" id="nav-xformai-btn">XformAI ↗</a></li>
                 <li><a href="https://github.com/XformAI/EDGEVDB" target="_blank" class="nav-cta" id="nav-github-btn">GitHub ↗</a></li>
@@ -101,6 +102,9 @@
                 <a href="https://github.com/XformAI/EDGEVDB" target="_blank" class="btn btn-secondary" id="hero-github-btn">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
                     <span>View on GitHub</span>
+                </a>
+                <a href="https://arxiv.org/abs/2612.07423" target="_blank" class="btn btn-secondary" id="hero-paper-btn">
+                    <span>Read the Paper</span>
                 </a>
             </div>
             <div class="hero-install">
@@ -598,7 +602,7 @@ evdb_close(db);</code></pre>
             <div class="section-header">
                 <span class="section-tag">Performance</span>
                 <h2 class="section-title">Real numbers. <span class="gradient-text">No asterisks.</span></h2>
-                <p class="section-desc">Measured on four Android devices with real sentence embeddings (BEIR FiQA, 57,638 vectors, all-MiniLM-L6-v2) and queries that are not in the index. One thread, median time per query. <a href="https://github.com/XformAI/EDGEVDB/blob/main/BENCHMARKS.md" target="_blank">Full results and method</a>.</p>
+                <p class="section-desc">Measured on four Android devices with real sentence embeddings (BEIR FiQA, 57,638 vectors, all-MiniLM-L6-v2) and queries that are not in the index. One thread, median time per query. <a href="https://github.com/XformAI/EDGEVDB/blob/main/BENCHMARKS.md" target="_blank">Full results and method</a>, and the <a href="https://arxiv.org/abs/2612.07423" target="_blank">paper</a>.</p>
             </div>
             <div class="bench-cards">
                 <div class="bench-card" id="bench-query">
@@ -774,6 +778,38 @@ evdb_close(db);</code></pre>
                         </tbody>
                     </table>
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PAPER ==================== -->
+    <section id="paper" class="section paper-section">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">Research</span>
+                <h2 class="section-title">Read the <span class="gradient-text">paper</span></h2>
+                <p class="section-desc"><strong>EdgeVDB: A 324 KB Vector Database for Sub-Millisecond On-Device RAG</strong><br />Jigyansha Jeevan Rout and Amlan Anurag, XformAI. arXiv:2612.07423, December 2026.<br />It describes the index, how the benchmark is run, and the results on four Android devices.</p>
+            </div>
+            <div class="hero-actions">
+                <a href="https://arxiv.org/abs/2612.07423" target="_blank" class="btn btn-primary" id="paper-abs-btn"><span>Abstract on arXiv</span></a>
+                <a href="https://arxiv.org/pdf/2612.07423" target="_blank" class="btn btn-secondary" id="paper-pdf-btn"><span>PDF</span></a>
+                <a href="https://arxiv.org/html/2612.07423v1" target="_blank" class="btn btn-secondary" id="paper-html-btn"><span>HTML</span></a>
+            </div>
+            <div class="code-block" style="max-width: 760px; margin: 2.5rem auto 0;">
+                <div class="code-header">
+                    <span class="code-lang">BibTeX — cite EdgeVDB</span>
+                    <button class="copy-btn" data-target="paper-bibtex" aria-label="Copy citation">Copy</button>
+                </div>
+                <pre id="paper-bibtex"><code>@misc{rout2026edgevdb,
+  title         = {{EdgeVDB}: A 324 {KB} Vector Database for Sub-Millisecond On-Device {RAG}},
+  author        = {Rout, Jigyansha Jeevan and Anurag, Amlan},
+  year          = {2026},
+  eprint        = {2612.07423},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.DB},
+  doi           = {10.48550/arXiv.2612.07423},
+  url           = {https://arxiv.org/abs/2612.07423}
+}</code></pre>
             </div>
         </div>
     </section>
@@ -978,6 +1014,7 @@ cmake --build build/android-x86_64</code></pre>
                         <li><a href="#api">API Reference</a></li>
                         <li><a href="#architecture">Architecture</a></li>
                         <li><a href="#benchmarks">Benchmarks</a></li>
+                        <li><a href="https://arxiv.org/abs/2612.07423" target="_blank">Paper (arXiv)</a></li>
                     </ul>
                 </div>
                 <div class="footer-col">
