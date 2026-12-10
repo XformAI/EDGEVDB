@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use EdgeVDB in your research, please cite the paper below."
+title: "EdgeVDB"
+abstract: "An embedded on-device vector database for retrieval-augmented generation: an HNSW index with hybrid ranking, a rule-based entity graph, an object and relation store, and device sync behind one C interface."
+type: software
+authors:
+  - family-names: Rout
+    given-names: Jigyansha Jeevan
+    affiliation: XformAI
+  - family-names: Anurag
+    given-names: Amlan
+    affiliation: XformAI
+version: 0.3.0
+date-released: "2026-11-30"
+license: Apache-2.0
+repository-code: "https://github.com/XformAI/EDGEVDB"
+url: "https://xformai.github.io/EDGEVDB/"
+keywords:
+  - vector database
+  - on-device RAG
+  - HNSW
+  - approximate nearest neighbour search
+  - Android
+preferred-citation:
+  type: article
+  title: "EdgeVDB: A 324 KB Vector Database for Sub-Millisecond On-Device RAG"
+  authors:
+    - family-names: Rout
+      given-names: Jigyansha Jeevan
+      affiliation: XformAI
+    - family-names: Anurag
+      given-names: Amlan
+      affiliation: XformAI
+  year: 2026
+  month: 12
+  journal: "arXiv preprint arXiv:2612.07423"
+  doi: "10.48550/arXiv.2612.07423"
+  url: "https://arxiv.org/abs/2612.07423"

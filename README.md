@@ -13,14 +13,17 @@
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-orange.svg)]()
 [![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20Desktop-lightgrey.svg)]()
 [![Docs](https://img.shields.io/badge/docs-edgevdb.xformai.in-6366f1.svg)](https://xformai.github.io/EDGEVDB/)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.07423-b31b1b.svg)](https://arxiv.org/abs/2612.07423)
 
-[📖 Documentation](https://xformai.github.io/EDGEVDB/) · [🌐 XformAI Website](https://www.xformai.in/) · [🐛 Report Bug](https://github.com/XformAI/EDGEVDB/issues) · [💡 Request Feature](https://github.com/XformAI/EDGEVDB/issues)
+[📖 Documentation](https://xformai.github.io/EDGEVDB/) · [📄 Paper](https://arxiv.org/abs/2612.07423) · [🌐 XformAI Website](https://www.xformai.in/) · [🐛 Report Bug](https://github.com/XformAI/EDGEVDB/issues) · [💡 Request Feature](https://github.com/XformAI/EDGEVDB/issues)
 
 </div>
 
 ---
 
 > **Embeddable cross-platform vector database with HNSW ANN, hybrid retrieval, knowledge graph, relational object store, and LWW logical-clock sync — all in a single zero-dependency C++ library.**
+
+📄 **Paper:** [EdgeVDB: A 324 KB Vector Database for Sub-Millisecond On-Device RAG](https://arxiv.org/abs/2612.07423) (arXiv:2612.07423). It describes the index, the benchmark method and the results on four Android devices; see [Citation](#citation) to cite it.
 
 ### What's new in 0.3.0
 
@@ -337,6 +340,40 @@ benchmark on your own device from the demo app.
 - [Android Integration](docs/android_integration.md)
 - [iOS Integration](docs/ios_integration.md)
 - [Python Integration](docs/python_integration.md)
+
+## Paper
+
+**EdgeVDB: A 324 KB Vector Database for Sub-Millisecond On-Device RAG**
+Jigyansha Jeevan Rout and Amlan Anurag (XformAI). arXiv:2612.07423, December 2026.
+
+- Abstract: https://arxiv.org/abs/2612.07423
+- PDF: https://arxiv.org/pdf/2612.07423
+- HTML: https://arxiv.org/html/2612.07423v1
+
+The paper describes version 0.3.0 of this repository (tag [`v0.3.0`](https://github.com/XformAI/EDGEVDB/releases/tag/v0.3.0)). The benchmark it reports is in [`tests/benchmarks/device_bench.hpp`](tests/benchmarks/device_bench.hpp) and the Android demo app, and [BENCHMARKS.md](BENCHMARKS.md) has the same results with steps to reproduce them.
+
+## Citation
+
+If you use EdgeVDB in your research, please cite the paper:
+
+```bibtex
+@misc{rout2026edgevdb,
+  title         = {{EdgeVDB}: A 324 {KB} Vector Database for Sub-Millisecond On-Device {RAG}},
+  author        = {Rout, Jigyansha Jeevan and Anurag, Amlan},
+  year          = {2026},
+  eprint        = {2612.07423},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.DB},
+  doi           = {10.48550/arXiv.2612.07423},
+  url           = {https://arxiv.org/abs/2612.07423}
+}
+```
+
+Plain text:
+
+> Jigyansha Jeevan Rout and Amlan Anurag. EdgeVDB: A 324 KB Vector Database for Sub-Millisecond On-Device RAG. arXiv:2612.07423, 2026.
+
+GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff).
 
 ## Contributing
 
